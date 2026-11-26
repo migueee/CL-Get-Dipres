@@ -40,15 +40,15 @@ Para probar con un CSV ya descargado: `--archivo ruta.csv --anio 2026 --periodo 
 El proceso es idempotente: cada archivo se identifica por su id de artículo en DIPRES y se omite
 si ya fue cargado con la misma marca `ts`. Si DIPRES republica un informe, se recarga.
 
-## Despliegue en Render (cron job)
+## Ejecución automática (GitHub Actions)
 
-`render.yaml` define un cron job que corre los días 1 y 16 de cada mes (9:00 UTC) y actualiza
-el año actual (y el anterior durante los primeros ~45 días del año).
+`.github/workflows/actualizar-dipres.yml` corre los días 1 y 16 de cada mes (09:00 UTC) y
+actualiza el año actual (y el anterior durante los primeros ~45 días del año).
 
-1. En Render: *New → Blueprint* y conecta este repositorio.
-2. Ingresa `MONGODB_URI` en el panel de Render (nunca en el repositorio).
-3. En Atlas, permite el acceso de red de Render en *Network Access*.
-4. Prueba con *Trigger Run*.
+1. En el repo: *Settings → Secrets and variables → Actions → New repository secret*.
+   Nombre `MONGODB_URI`, valor la cadena de conexión de Atlas.
+2. En Atlas, permite el acceso de red en *Network Access*.
+3. Prueba desde *Actions → Actualizar ejecución DIPRES → Run workflow*.
 
 ## Modelo de datos
 

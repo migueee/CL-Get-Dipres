@@ -1,0 +1,50 @@
+name: Actualizar ejecución DIPRES
+
+on:
+  schedule:
+    - cron: "0 9 1,16 * *"   # días 1 y 16 de cada mes, 09:00 UTC
+  workflow_dispatch:           # ejecución manual desde la pestaña Actions
+    inputs:
+      anios:
+        description: "Años a procesar (ej. 2026 o 2024-2026). Vacío = año actual y anterior si estamos a inicios de año"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write   # solo para que el workflow se reactive a sí mismo (ver último paso)
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Descargar y cargar en MongoDB
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          ANIOS_INPUT: ${{ github.event.inputs.anios }}
+        run: |
+          if [ -n "$ANIOS_INPUT" ]; then
+            ANIOS="$ANIOS_INPUT"
+          else
+            ANIOS="$(date -u -d '-45 days' +%Y)-$(date -u +%Y)"
+          fi
+          python dipres_ejecucion.py --anios "$ANIOS" --moneda ambas
+
+      # GitHub desactiva los workflows programados tras 60 días sin actividad en el repo.
+      # Reactivarse a sí mismo en cada ejecución intenta evitarlo (no verificado).
+      - name: Mantener activo el workflow
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable "${{ github.workflow }}" --repo "${{ github.repository }}" || true
